@@ -18,3 +18,10 @@ Adds AMD FidelityFX backends to four engine frameworks:
 Ships AMD's signed FidelityFX runtime (loader, upscaler, frame generation and denoiser binaries from the SDK submodule ThirdParty/FidelityFX-SDK) under the AMD FidelityFX licence.
 
 Clone with `git clone --recurse-submodules` (or run `git submodule update --init`): the vendor SDK is the submodule under `ThirdParty/`, pinned to a release. Build against an engine SDK: set `PLASMA_SDK_ROOT` to the engine root, then `plasmabuild build FSRPlugin` in this directory.
+
+## Release status
+
+To do before a full release: this version is built and verified in the local package folder only. Do not publish or tag it for full release until user testing passes on real hardware:
+
+- AMD, NVIDIA and Intel Arc GPUs: FSR Frame Generation.
+- Radeon GPUs: Anti-Lag 2, and Ray Regeneration on RX 9000 series.

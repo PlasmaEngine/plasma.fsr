@@ -22,3 +22,23 @@ FfxApiResource plFSRGetResourceVK(const plGALNativeTexture& texture, uint32_t ui
 
 /// The typed DXGI_FORMAT a shader reads a texture of the given (possibly typeless or depth) DXGI_FORMAT as.
 plUInt32 plFSRGetShaderReadFormatDX12(plUInt32 uiFormat);
+
+/// VK_AMD_anti_lag of one device. Empty when the device does not offer it.
+struct plFSRAntiLagVK
+{
+  void* m_pDevice = nullptr;   ///< VkDevice
+  void* m_pfnUpdate = nullptr; ///< PFN_vkAntiLagUpdateAMD
+};
+
+enum class plFSRAntiLagStageVK
+{
+  None,
+  Input,
+  Present,
+};
+
+/// Fetches vkAntiLagUpdateAMD when the device was created with VK_AMD_anti_lag.
+bool plFSRAntiLagInitVK(plFSRAntiLagVK& out_context, const plGALNativeDevice& device);
+
+/// Sets the Anti-Lag mode and, with a stage, marks where the frame with that id is.
+void plFSRAntiLagUpdateVK(const plFSRAntiLagVK& context, bool bEnabled, plUInt32 uiMaxFps, plFSRAntiLagStageVK stage, plUInt64 uiFrameId);

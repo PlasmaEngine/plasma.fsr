@@ -5,9 +5,9 @@ Adds AMD FidelityFX backends to four engine frameworks:
 | Feature | Engine framework | Setting | Platform | Hardware |
 |---|---|---|---|---|
 | **AMD FSR** upscaler | `plUpscalerBackend` (RendererCore/Upscaling) | `Rendering.Upscaler = FSR` | D3D12, Vulkan | Any GPU; FSR 4 on supported Radeon GPUs, FSR 3.1 elsewhere |
-| **AMD FSR Frame Generation** | `plFrameGenerationBackend` (RendererCore/FrameGeneration) | `Rendering.FrameGeneration = FSR` | D3D12 | Any GPU |
+| **AMD FSR Frame Generation** | `plFrameGenerationBackend` (RendererCore/FrameGeneration) | `Rendering.FrameGeneration = FSR` | D3D12, Vulkan | Any GPU; on Vulkan the plugin must load before the renderer starts (it asks for three queues of its own) |
 | **AMD FSR Ray Regeneration** | `plRayReconstructionBackend` (RendererCore/Upscaling), paired with the FSR upscaler | `Rendering.Upscaler.RayReconstruction` | D3D12 | Radeon RX 9000 series |
-| **AMD Anti-Lag 2** | `plLowLatencyBackend` (RendererCore/FrameGeneration) | `Rendering.LowLatency.Backend = AntiLag2` | D3D12 | Radeon GPUs |
+| **AMD Anti-Lag 2** | `plLowLatencyBackend` (RendererCore/FrameGeneration) | `Rendering.LowLatency.Backend = AntiLag2` | D3D12, Vulkan (`VK_AMD_anti_lag`) | Radeon GPUs |
 
 - Upscaler mode: `Rendering.Upscaler.Quality` (0 native AA … 4 ultra performance, 5 custom). Dynamic resolution: `Rendering.DynamicResolution.Enable`.
 - Frame generation presents one generated frame per rendered frame (`Rendering.FrameGeneration.Multiplier` 2). It replaces the game window's swap chain with the FidelityFX frame generation swap chain, so switching it on or off re-creates the swap chain. The UI is taken from the difference between the back buffer and the HUD-less scene image. It runs in game windows only, never in the editor.

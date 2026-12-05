@@ -14,7 +14,8 @@ public class FSRPluginModule : ModuleRules
         UnityBuildExclusions.Add("FSRNativeDX12.cpp");
         UnityBuildExclusions.Add("FSRNativeVK.cpp");
         UnityBuildExclusions.Add("FSRFrameGenerationDX12.cpp");
-        UnityBuildExclusions.Add("FSRAntiLag2DX12.cpp");
+        UnityBuildExclusions.Add("FSRFrameGenerationVK.cpp");
+        UnityBuildExclusions.Add("FSRAntiLag2.cpp");
         UnityBuildExclusions.Add("FSRRayRegenerationDX12.cpp");
     }
 }

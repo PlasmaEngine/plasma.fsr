@@ -19,6 +19,7 @@ public static class PlasmaPackageFidelityFX
         "amd_fidelityfx_loader_vk.dll",
         "amd_fidelityfx_upscaler_vk.dll",
         "amd_fidelityfx_framegeneration_dx12.dll",
+        "amd_fidelityfx_framegeneration_vk.dll",
         "amd_fidelityfx_denoiser_dx12.dll",
     };
 

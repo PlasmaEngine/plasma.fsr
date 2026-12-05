@@ -1,5 +1,6 @@
 #include <FSRPlugin/FSRPluginPCH.h>
 
+#include <FSRPlugin/FSRFrameGenerationVK.h>
 #include <FSRPlugin/FSRNative.h>
 #include <FSRPlugin/FSRRuntime.h>
 #include <Foundation/Basics/Platform/Win/IncludeWindows.h>
@@ -35,8 +36,9 @@ private:
   plFrameGenerationBackendFSR& m_Backend;
 };
 
-/// AMD FSR Frame Generation on D3D12: one interpolated frame between two rendered ones, presented by the FidelityFX
-/// frame generation swap chain that replaces the window's swap chain.
+/// AMD FSR Frame Generation: one interpolated frame between two rendered ones, presented by the FidelityFX frame
+/// generation swap chain that replaces the window's swap chain. This file holds the D3D12 path; on Vulkan every call goes
+/// to plFSRFrameGenerationVK.
 ///
 /// ExecuteSceneInputs records the FidelityFX prepare pass (depth, motion vectors, camera). ExecuteHudless copies the
 /// HUD-less image into a texture the backend owns, because the swap chain reads it when it generates the frame at
@@ -124,6 +126,9 @@ private:
   plUInt64 m_uiLastFrameId = 0;
 
   plUniquePtr<plFSRFrameGenerationHook> m_pHook;
+
+  plUniquePtr<plFSRFrameGenerationVK> m_pVulkan;
+  bool m_bVulkan = false;
 };
 
 // clang-format off
@@ -183,11 +188,13 @@ plFrameGenerationBackendFSR::plFrameGenerationBackendFSR()
 {
   // Backends are created when the plugin loads, before the game window's swap chain exists.
   m_pHook = PL_DEFAULT_NEW(plFSRFrameGenerationHook, *this);
+  m_pVulkan = plFSRFrameGenerationVK::Create(this);
 }
 
 plFrameGenerationBackendFSR::~plFrameGenerationBackendFSR()
 {
   m_pHook.Clear();
+  m_pVulkan.Clear();
 
   PL_LOCK(m_Mutex);
   DestroyContexts();
@@ -212,7 +219,13 @@ plFrameGenerationCapabilities plFrameGenerationBackendFSR::QueryCapabilities(plG
   const plGALNativeDevice native = ref_device.GetNativeDevice();
   m_uiVendorId = native.m_uiVendorId;
 
-  // Vulkan frame generation needs the Vulkan swap chain hooks, which the engine does not offer yet.
+  m_bVulkan = native.m_Api == plGALNativeApi::Vulkan;
+  if (m_bVulkan)
+  {
+    caps.m_bSupported = m_pVulkan->IsSupported(ref_device);
+    return caps;
+  }
+
   if (native.m_Api != plGALNativeApi::D3D12)
     return caps;
 
@@ -235,6 +248,12 @@ plFrameGenerationCapabilities plFrameGenerationBackendFSR::QueryCapabilities(plG
 void plFrameGenerationBackendFSR::Configure(plGALDevice& ref_device, bool bActive, const plFrameGenerationSettings& settings)
 {
   PL_IGNORE_UNUSED(ref_device);
+
+  if (m_bVulkan)
+  {
+    m_pVulkan->Configure(bActive && settings.m_bEnabled);
+    return;
+  }
 
   PL_LOCK(m_Mutex);
 
@@ -528,6 +547,12 @@ ffxReturnCode_t plFrameGenerationBackendFSR::DispatchFrameGeneration(ffxDispatch
 
 void plFrameGenerationBackendFSR::ExecuteSceneInputs(plGALCommandEncoder& ref_encoder, const plFrameGenerationSceneParams& params)
 {
+  if (m_bVulkan)
+  {
+    m_pVulkan->ExecuteSceneInputs(ref_encoder, params);
+    return;
+  }
+
   PL_LOCK(m_Mutex);
 
   if (!m_bEnabled || m_SwapChainContext == nullptr)
@@ -590,6 +615,12 @@ void plFrameGenerationBackendFSR::ExecuteSceneInputs(plGALCommandEncoder& ref_en
 
 void plFrameGenerationBackendFSR::ExecuteHudless(plGALCommandEncoder& ref_encoder, const plFrameGenerationHudlessParams& params)
 {
+  if (m_bVulkan)
+  {
+    m_pVulkan->ExecuteHudless(ref_encoder, params);
+    return;
+  }
+
   PL_LOCK(m_Mutex);
 
   if (!m_bEnabled || m_SwapChainContext == nullptr)
@@ -664,9 +695,15 @@ void plFrameGenerationBackendFSR::ExecuteHudless(plGALCommandEncoder& ref_encode
 
 plFrameGenerationStats plFrameGenerationBackendFSR::GetStats() const
 {
+  plFrameGenerationStats stats;
+  if (m_bVulkan)
+  {
+    m_pVulkan->AddStats(stats);
+    return stats;
+  }
+
   PL_LOCK(m_Mutex);
 
-  plFrameGenerationStats stats;
   stats.m_bActive = m_bEnabled && m_pFrameGenerationContext != nullptr;
   stats.m_uiPresentedPerFrame = stats.m_bActive ? 2 : 1;
 
@@ -700,6 +737,9 @@ plFrameGenerationStats plFrameGenerationBackendFSR::GetStats() const
 void plFrameGenerationBackendFSR::Shutdown(plGALDevice& ref_device)
 {
   PL_IGNORE_UNUSED(ref_device);
+
+  m_pVulkan->Shutdown();
+  m_bVulkan = false;
 
   PL_LOCK(m_Mutex);
   DestroyContexts();
